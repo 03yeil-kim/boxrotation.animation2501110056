@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Box Rotation Animation</title>
+<style>
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    }
+
+    body {
+    width: 100vw;
+    height: 100vh;
+    background-color: #0d0d0d;
+    overflow: hidden;
+    cursor: crosshair;
+    }
+
+    /* 클릭 안내 텍스트 */
+    #guide {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.35);
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    letter-spacing: 3px;
+    pointer-events: none;
+    z-index: 9999;
+    transition: opacity 0.5s;
+    }
+
+    /* 박스 카운터 */
+    #counter {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    color: rgba(255, 255, 255, 0.3);
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    pointer-events: none;
+    z-index: 9999;
+    }
+
+    /* 리셋 버튼 */
+    #resetBtn {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    padding: 7px 18px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.4);
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    z-index: 9999;
+    border-radius: 3px;
+    transition: all 0.2s;
+    }
+    #resetBtn:hover {
+    border-color: rgba(255,255,255,0.6);
+    color: #fff;
+    }
+
+    /* 생성되는 박스 공통 */
+    .box {
+    position: absolute;
+    background: transparent;
+    pointer-events: none;
+    user-select: none;
+    }
+
+    /* 네온 모서리 — 4개의 pseudo 대신 JS로 직접 corner div 삽입 */
+    .box .corner {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    }
+    .box .corner.tl { top: 0;    left: 0;    border-top:    3px solid; border-left:  3px solid; }
+    .box .corner.tr { top: 0;    right: 0;   border-top:    3px solid; border-right: 3px solid; }
+    .box .corner.bl { bottom: 0; left: 0;    border-bottom: 3px solid; border-left:  3px solid; }
+    .box .corner.br { bottom: 0; right: 0;   border-bottom: 3px solid; border-right: 3px solid; }
+</style>
+</head>
+<body>
+
+<div id="guide">✦ CLICK TO SPAWN BOXES ✦</div>
+<div id="counter">BOX : 0</div>
+<button id="resetBtn" onclick="resetBoxes()">↺ RESET</button>
+
+<script>
+    /* ── 변수 선언 ── */
+    let boxCount    = 0;       // 생성된 박스 총 수
+    const SPAWN_COUNT = 5;     // 클릭 1회당 생성 수
+    const MIN_SIZE    = 50;    // 박스 최소 크기(px)
+    const MAX_SIZE    = 130;   // 박스 최대 크기(px)
+
+    /* 네온 색상 팔레트 (선명한 네온 컬러) */
+    const NEON_COLORS = [
+      '#ff003c',   // 네온 레드
+      '#ff6600',   // 네온 오렌지
+      '#ffee00',   // 네온 옐로우
+      '#00ff88',   // 네온 그린
+      '#00eeff',   // 네온 시안
+      '#0088ff',   // 네온 블루
+      '#aa00ff',   // 네온 퍼플
+      '#ff00cc',   // 네온 핑크
+      '#ff0077',   // 네온 로즈
+      '#39ff14',   // 네온 라임
+    ];
+
+    /* ── 랜덤 정수 반환 함수 ── */
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    /* ── 네온 색상 랜덤 선택 함수 ── */
+    function randomNeon() {
+    return NEON_COLORS[randomInt(0, NEON_COLORS.length - 1)];
+    }
+
+    /* ── 박스 1개 생성 함수 ── */
+    function createBox(cx, cy) {
+    const box = document.createElement('div');
+    box.classList.add('box');
+
+      /* 크기 랜덤 */
+    const size = randomInt(MIN_SIZE, MAX_SIZE);
+    box.style.width  = `${size}px`;
+    box.style.height = `${size}px`;
+
+      /* 위치: 클릭 기준 랜덤 오프셋 */
+    const offsetX = randomInt(-150, 150);
+    const offsetY = randomInt(-150, 150);
+    box.style.left = `${cx + offsetX - size / 2}px`;
+    box.style.top  = `${cy + offsetY - size / 2}px`;
+
+      /* 네온 색상 선택 */
+    const neon = randomNeon();
+
+      /* 모서리 4개 생성 */
+    const corners = ['tl', 'tr', 'bl', 'br'];
+    corners.forEach(function(pos) {
+        const c = document.createElement('div');
+        c.classList.add('corner', pos);
+        c.style.borderColor = neon;
+        c.style.boxShadow   =
+        `0 0 6px 1px ${neon}, 0 0 12px 2px ${neon}`;
+        box.appendChild(c);
+    });
+
+      /* 개별 자전 속도 (방향 랜덤) */
+      const spin = (Math.random() * 1.2 + 0.3) * (Math.random() < 0.5 ? 1 : -1);
+    box.dataset.angle = randomInt(0, 360);
+    box.dataset.spin  = spin;
+
+    document.body.appendChild(box);
+    boxCount++;
+    }
+
+    /* ── 클릭 이벤트: 박스 여러 개 생성 ── */
+    document.addEventListener('click', function(event) {
+    for (let i = 0; i < SPAWN_COUNT; i++) {
+        createBox(event.clientX, event.clientY);
+    }
+    document.getElementById('counter').textContent = `BOX : ${boxCount}`;
+
+    if (boxCount >= SPAWN_COUNT) {
+        document.getElementById('guide').style.opacity = '0';
+    }
+    });
+
+    /* ── 리셋 함수 ── */
+    function resetBoxes() {
+    document.querySelectorAll('.box').forEach(function(box) {
+        box.remove();
+    });
+    boxCount = 0;
+    document.getElementById('counter').textContent = 'BOX : 0';
+    document.getElementById('guide').style.opacity = '1';
+    }
+
+    /* ── 메인 애니메이션 루프 함수 ── */
+    function animate() {
+    requestAnimationFrame(animate);
+
+    document.querySelectorAll('.box').forEach(function(box) {
+        let angle = parseFloat(box.dataset.angle);
+        const spin  = parseFloat(box.dataset.spin);
+        angle += spin;
+        box.dataset.angle = angle;
+        box.style.transform = `rotate(${angle}deg)`;
+    });
+    }
+
+    animate();
+</script>
+
+</body>
+</html>
